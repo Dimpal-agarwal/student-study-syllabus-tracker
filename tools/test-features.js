@@ -1,0 +1,174 @@
+// Feature tests: clicks through every button, form and link in a real browser and checks the result.
+// Run from the project folder:  npm test
+const {chromium}=require('playwright');const path=require('path');
+const root=path.resolve(__dirname,'..');const url=(f)=>'file://'+path.join(root,f.split('?')[0])+(f.includes('?')?'?'+f.split('?')[1]:'');
+let passed=0,failed=0;const errors=[];
+function check(name,ok,detail=''){if(ok)passed++;else failed++;console.log(`${ok?'ok  ':'FAIL'} ${name}${!ok&&detail?`  (${detail})`:''}`)}
+const eq=(name,actual,expected)=>check(name,actual===expected,`got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
+
+async function suite(browser,{width,height,mobile}){
+  const ctx=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile});
+  await ctx.grantPermissions(['clipboard-read','clipboard-write']).catch(()=>{});
+  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(`${width}px: ${e.message}`));
+  const go=async f=>{await p.goto(url(f));await p.waitForTimeout(50)};
+  const text=async sel=>(await p.textContent(sel)??'').replace(/\s+/g,' ').trim();
+  const toastText=()=>text('#toastMsg');
+  const tab=async name=>{const nav=mobile?'#bottomTabs':'#topTabs';await p.click(`${nav} a:has-text("${name}")`);await p.waitForLoadState()};
+  const h1=()=>text('h1');
+  const P=`[${width}px] `;
+
+  await go('index.html');await p.evaluate(()=>{localStorage.clear();sessionStorage.clear()});await go('index.html');
+
+  // ---------- Navigation ----------
+  await tab('Subjects');eq(P+'tab: Subjects opens',await h1(),'Subjects');
+  await tab('Revise');eq(P+'tab: Revise opens',await h1(),'Revise');
+  await tab('Preferences');eq(P+'tab: Preferences opens',await h1(),'Preferences');
+  await tab('Today');eq(P+'tab: Today opens',await h1(),'Today');
+  await p.click('a:has-text("See all 4 in Revise")');eq(P+'link: See all in Revise',await h1(),'Revise');
+  await go('index.html');await p.click('a:has-text("All subjects")');eq(P+'link: All subjects',await h1(),'Subjects');
+  await go('index.html');await p.click('.subj-btn:has-text("Physics")');eq(P+'link: syllabus subject opens it',await h1(),'Physics');
+  await p.click('a:has-text("All subjects")');eq(P+'link: ← All subjects',await h1(),'Subjects');
+  await p.click('.subject-row:has-text("Chemistry")');eq(P+'link: subject card opens it',await h1(),'Chemistry');
+  check(P+'current tab marked on subject page',(await p.getAttribute(`${mobile?'#bottomTabs':'#topTabs'} a[aria-current=page]`,'href'))==='subjects.html');
+
+  if(mobile){await ctx.close();return}
+
+  // ---------- Today ----------
+  await go('index.html');
+  eq('today: starts at 3 of 4',await text('.goal-line strong'),'3 of 4 tasks done');
+  await p.check('#cb-k6');eq('today: ticking a task updates the goal',await text('.goal-line strong'),'4 of 4 tasks done');
+  eq('today: goal reached note',await text('.goal-note'),'Daily goal reached. Anything more is a bonus.');
+  check('today: ticked task is crossed out',await p.$eval('#cb-k6',e=>e.closest('.task').classList.contains('done')));
+  eq('today: learning a topic updates the syllabus',await text('.big-pct'),'67%');
+  await p.reload();eq('today: ticked task is saved',await text('.goal-line strong'),'4 of 4 tasks done');
+  await p.uncheck('#cb-k6');eq('today: unticking restores the goal',await text('.goal-line strong'),'3 of 4 tasks done');
+  eq('today: unticking restores the syllabus',await text('.big-pct'),'63%');
+
+  await p.click('button:has-text("Add task")');check('add task: form opens with Topic focused',await p.evaluate(()=>document.activeElement?.id==='f-topic'));
+  await p.click('button:has-text("Add to today")');eq('add task: needs a topic',await text('.err'),'Choose a topic.');
+  await p.selectOption('#f-topic','t-det');await p.fill('#f-min','3');await p.click('button:has-text("Add to today")');
+  eq('add task: minutes checked',await text('.err'),'Use between 5 and 240 minutes.');
+  check('add task: chosen topic kept after an error',(await p.inputValue('#f-topic'))==='t-det');
+  await p.fill('#f-min','30');await p.fill('#f-time','18:15');await p.click('button:has-text("Add to today")');
+  eq('add task: toast',await toastText(),'Determinants added to today');
+  eq('add task: new task listed',await text('.task:has-text("Determinants")'),'6:15 PM DeterminantsLearn · Mathematics · 30 min ×');
+  eq('add task: plan count',await text('.card-head .meta'),'5 tasks');
+  await p.click('button:has-text("Add task")');await p.click('label[for=tt-review]');check('add task: Review selected',await p.isChecked('#tt-review'));
+  check('add task: Review lists learned topics',(await p.$$eval('#f-topic option',o=>o.map(x=>x.textContent))).includes('Matrices'));
+  await p.keyboard.press('Escape');check('add task: Escape closes the form',!(await p.$('form[data-form=addTask]')));
+
+  await p.click('[aria-label="Remove Determinants from the plan"]');eq('remove task: toast',await toastText(),'Task removed');
+  eq('remove task: removed',await text('.card-head .meta'),'4 tasks');
+  await p.click('#toastUndo');eq('remove task: Undo brings it back',await text('.card-head .meta'),'5 tasks');
+  await p.click('[aria-label="Remove Determinants from the plan"]');
+
+  await p.click('[aria-label="Next day"]');eq('day: next day',await h1(),'Tomorrow');
+  check('day: shown in the address bar',p.url().endsWith('index.html?day=2026-10-29'));
+  check('day: future tasks cannot be ticked',await p.$eval('#cb-k7',e=>e.disabled));
+  await p.reload();eq('day: kept after reload',await h1(),'Tomorrow');
+  await p.click('[aria-label="Previous day"]');await p.click('[aria-label="Previous day"]');eq('day: previous day',await h1(),'Yesterday');
+  await p.click('.day-switch button:has-text("Today")');eq('day: Today button',await h1(),'Today');
+  check('day: address bar back to plain page',p.url().endsWith('index.html'));
+
+  // ---------- Add subject ----------
+  await go('subjects.html');await p.click('a:has-text("Add subject")');
+  check('add subject: opens its page with Name focused',p.url().endsWith('add-subject.html')&&await p.evaluate(()=>document.activeElement?.id==='f-sname'));
+  await p.click('button:has-text("Create subject")');eq('add subject: needs a name',await text('.err'),'Give the subject a name.');
+  await p.fill('#f-sname','physics');await p.click('button:has-text("Create subject")');eq('add subject: no duplicates',await text('.err'),'You already have a subject called physics.');
+  await p.click('a.btn:has-text("Cancel")');eq('add subject: Cancel goes back',await h1(),'Subjects');
+  await go('add-subject.html');await p.keyboard.press('Escape');await p.waitForLoadState();eq('add subject: Escape goes back',await h1(),'Subjects');
+  await go('add-subject.html');await p.fill('#f-sname','Biology');await p.click('label[for=sc-c5]');
+  await p.fill('#f-slist','# Cells\nCell structure\nCell division\n# Genetics\nDNA and genes');
+  await p.click('button:has-text("Create subject")');await p.waitForLoadState();
+  eq('add subject: opens the new subject',await h1(),'Biology');check('add subject: uses subject.html',p.url().includes('subject.html?id='));
+  eq('add subject: toast after moving page',await toastText(),'Biology added with 3 topics');
+  eq('add subject: chapters from # lines',await p.$$eval('.chapter h3',h=>h.map(x=>x.textContent).join(', ')),'Cells, Genetics');
+  eq('add subject: page title',await p.title(),'Biology · StudyTrack');
+  const bioUrl=p.url();
+  await go('subjects.html');eq('add subject: listed',await text('.sub'),'4 subjects · 19 of 33 topics done');
+
+  // ---------- Subject detail ----------
+  await go('subject-physics.html');
+  eq('subject: starts at 50%',await text('.detail-stats'),'50%5 of 10 topics · 3 chapters');
+  await p.check('#tp-t-mom');eq('subject: ticking a topic',await text('.detail-stats'),'60%6 of 10 topics · 3 chapters');
+  await p.uncheck('#tp-t-mom');eq('subject: unticking offers Undo',await toastText(),'Momentum moved back to not started');
+  eq('subject: unticked',await text('.detail-stats'),'50%5 of 10 topics · 3 chapters');
+  await p.click('[aria-label="New topic in Mechanics"] ~ button');eq('add topic: needs a name',await text('.err'),'Type a topic name first.');
+  await p.fill('[aria-label="New topic in Mechanics"]','sound');await p.press('[aria-label="New topic in Mechanics"]','Enter');eq('add topic: no duplicates',await text('.err'),'Physics already has sound.');
+  await p.fill('[aria-label="New topic in Mechanics"]','Friction');await p.press('[aria-label="New topic in Mechanics"]','Enter');
+  check('add topic: added',(await text('.chapter:has-text("Mechanics")')).includes('Friction'));
+  check('add topic: box keeps focus for the next one',await p.evaluate(()=>document.activeElement?.getAttribute('aria-label')==='New topic in Mechanics'));
+  await p.click('[aria-label="Delete Friction"]');eq('delete topic: toast',await toastText(),'Friction deleted');
+  await p.click('#toastUndo');check('delete topic: Undo',(await text('.chapter:has-text("Mechanics")')).includes('Friction'));
+  await p.click('button:has-text("Chapter")');eq('add chapter: needs a name',await text('.err'),'Type a chapter name first.');
+  await p.fill('#f-chapter','Thermodynamics');await p.press('#f-chapter','Enter');
+  eq('add chapter: added',await p.$$eval('.chapter h3',h=>h.length),4);
+  check('add chapter: its topic box is focused',await p.evaluate(()=>document.activeElement?.getAttribute('aria-label')==='New topic in Thermodynamics'));
+  await p.click('.chapter-head:has-text("Mechanics")');check('chapter: collapses',await p.$eval('.chapter-head:has-text("Mechanics")',b=>b.getAttribute('aria-expanded')==='false'&&document.getElementById(b.getAttribute('aria-controls')).hidden));
+  await p.click('.chapter-head:has-text("Mechanics")');check('chapter: expands',await p.$eval('.chapter-head:has-text("Mechanics")',b=>b.getAttribute('aria-expanded')==='true'));
+
+  await p.click('.exam-line button:has-text("Edit")');check('exam: form opens with Date focused',await p.evaluate(()=>document.activeElement?.id==='f-edate'));
+  await p.fill('#f-edate','2026-10-01');await p.click('button:has-text("Save exam")');eq('exam: past date refused',await text('.err'),'Pick a date from today onwards.');
+  await p.fill('#f-ename','Physics final');await p.fill('#f-edate','2026-11-20');await p.click('button:has-text("Save exam")');
+  eq('exam: saved toast',await toastText(),'Exam saved');check('exam: shown',(await text('.exam-line')).startsWith('Physics final · Fri, Nov 20'));
+  await go('index.html');check('exam: shown on Today',(await text('section[aria-labelledby=exH]')).includes('Physics final'));
+  await go('subject-physics.html');await p.click('.exam-line button:has-text("Remove")');eq('exam: removed',await text('.exam-line strong'),'No exam date');
+  await p.click('#toastUndo');check('exam: Undo',(await text('.exam-line')).startsWith('Physics final'));
+  await p.keyboard.press('Escape');
+  await p.click('.exam-line button:has-text("Edit")');await p.keyboard.press('Escape');check('exam: Escape closes the form',!(await p.$('form[data-form=exam]')));
+
+  await go(bioUrl.replace('file://'+root+'/',''));
+  await p.click('button:has-text("Delete subject")');check('delete subject: asks first',(await text('.danger-zone')).startsWith('Delete Biology and its 3 topics?'));
+  await p.click('button:has-text("Keep it")');check('delete subject: Keep it',(await text('.danger-zone')).startsWith('Remove this subject'));
+  await p.click('button:has-text("Delete subject")');await p.click('.danger-zone button.solid');await p.waitForLoadState();
+  eq('delete subject: back on Subjects',await h1(),'Subjects');eq('delete subject: toast',await toastText(),'Biology deleted');
+  eq('delete subject: removed',await text('.sub'),'3 subjects · 19 of 31 topics done');
+  await p.click('#toastUndo');eq('delete subject: Undo restores it',await text('.sub'),'4 subjects · 19 of 34 topics done');
+  await go(bioUrl.replace('file://'+root+'/',''));eq('delete subject: restored subject opens',await h1(),'Biology');
+  await go('subject.html?id=nope');await p.waitForLoadState();eq('unknown subject goes to Subjects',await h1(),'Subjects');
+
+  // ---------- Revise ----------
+  await go('revise.html');
+  eq('revise: badge starts at 4',await text('#topTabs .badge'),'4');
+  await p.click('.rev:has-text("Matrices") button:has-text("Mark revised")');
+  eq('revise: toast',await toastText(),'Matrices revised. Next review on Nov 4.');
+  eq('revise: badge drops',await text('#topTabs .badge'),'3');
+  check('revise: in Recently revised',(await text('section[aria-labelledby=reH]')).includes('Matrices'));
+  await p.click('#toastUndo');eq('revise: Undo',await text('#topTabs .badge'),'4');
+  await p.click('.rev:has-text("Trigonometric identities") button:has-text("Review early")');
+  check('revise: Review early',(await toastText()).startsWith('Trigonometric identities revised.'));
+
+  // ---------- Preferences ----------
+  await go('preferences.html');
+  await p.selectOption('#p-goal','6');await go('index.html');eq('preferences: goal shows on Today',await text('.goal-line strong'),'3 of 6 tasks done');
+  await go('preferences.html');await p.click('[role=switch]');eq('preferences: week switch',await p.getAttribute('[role=switch]','aria-checked'),'false');
+  await go('index.html');eq('preferences: week starts Sunday',await p.$eval('.bar-day',e=>e.textContent),'Sun');
+  await go('preferences.html');await p.click('[role=switch]');
+  await p.click('button:has-text("Show CSV")');const csv=await p.inputValue('#csvOut'); // 34 topics: 30 sample, 3 Biology, Friction
+  check('export: CSV has a row per topic',csv.split('\n').length===35&&csv.startsWith('"Subject","Chapter","Topic"'),`${csv.split('\n').length} lines`);
+  await p.click('button:has-text("Copy CSV")');await p.waitForTimeout(100);check('export: Copy CSV',['CSV copied','Text selected. Press Ctrl+C or ⌘C to copy.'].includes(await toastText()),await toastText());
+  await p.click('button:has-text("Hide CSV")');check('export: Hide CSV',!(await p.$('#csvOut')));
+  await p.click('button:has-text("Reset")');check('reset: asks first',(await text('.card:has-text("Your data") .pref:last-child')).startsWith('Replace everything with the demo data?'));
+  await p.click('.pref button:has-text("Cancel")');check('reset: Cancel',(await text('.card:has-text("Your data") .pref:last-child')).startsWith('Reset demo data'));
+  await p.click('button:has-text("Reset")');await p.click('button.solid:has-text("Reset")');eq('reset: toast',await toastText(),'Demo data restored');
+  eq('reset: goal back to 4',await p.inputValue('#p-goal'),'4');
+  await go('subjects.html');eq('reset: sample subjects back',await text('.sub'),'3 subjects · 19 of 30 topics done');
+
+  // ---------- Pages stay in step ----------
+  await go('index.html');await go('subject-physics.html');await p.check('#tp-t-mom');await p.goBack();await p.waitForTimeout(150);
+  eq('Back button shows the latest data',await text('.big-pct'),'67%');
+  const other=await ctx.newPage();await other.goto(url('index.html'));await go('subject-physics.html');await p.uncheck('#tp-t-mom');await other.waitForTimeout(150);
+  eq('other tabs update',(await other.textContent('.big-pct')).trim(),'63%');
+  await ctx.close();
+}
+
+(async()=>{
+  const browser=await chromium.launch();
+  await suite(browser,{width:1280,height:900,mobile:false});
+  await suite(browser,{width:390,height:844,mobile:true});
+  await browser.close();
+  for(const e of errors)console.log('FAIL script error: '+e);
+  failed+=errors.length;
+  console.log(`\n${passed} passed, ${failed} failed`);
+  process.exit(failed?1:0);
+})();

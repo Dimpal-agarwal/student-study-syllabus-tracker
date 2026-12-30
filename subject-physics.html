@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Physics · StudyTrack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/reset.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/today.css">
+  <link rel="stylesheet" href="css/subjects.css">
+  <link rel="stylesheet" href="css/revise.css">
+  <link rel="stylesheet" href="css/preferences.css">
+  <link rel="stylesheet" href="css/toast.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-in">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">✓</span>StudyTrack</div>
+      <nav class="top-tabs" aria-label="Main" id="topTabs"><a class="tab" href="index.html"><span>Today</span></a><a class="tab" aria-current="page" href="subjects.html"><span>Subjects</span></a><a class="tab" href="revise.html"><span>Revise</span><span class="badge num" aria-label="4 due">4</span></a><a class="tab" href="preferences.html"><span>Preferences</span></a></nav>
+      <span class="today-chip num" id="todayChip">Wed, Oct 28</span>
+    </div>
+  </header>
+  <main class="wrap" id="view"><a class="link back" href="subjects.html">← All subjects</a>
+    <div class="detail-head" style="--c:var(--c2)">
+      <div class="detail-title"><i class="dot"></i>
+        <h1>Physics</h1>
+      </div>
+      <div class="detail-stats"><span class="big-pct num" style="color:var(--ink)">50%</span><span class="num">5 of 10 topics · 3 chapters</span></div>
+      <div class="progress"><span style="width:50%"></span></div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <div class="exam-line">
+        <div class="txt"><strong>Physics mid-term · Sun, Nov 15</strong><span style="color:var(--muted)">18 days to go. 5 topics left. About 2 a week gets you there.</span></div>
+        <div class="actions"><button class="btn small" type="button">Edit</button><button class="btn small danger" type="button">Remove</button></div>
+      </div>
+    </div>
+    <div class="stack">
+      <section class="card chapter" style="--c:var(--c2)">
+        <button class="chapter-head" aria-expanded="true" aria-controls="tl-ch-mech" type="button"><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m4 6 4 4 4-4"></path>
+          </svg>
+          <h3>Mechanics</h3><span class="count num">3/4</span><span class="progress"><span style="width:75%"></span></span>
+        </button>
+        <div id="tl-ch-mech">
+          <ul class="topics">
+            <li class="topic done">
+              <label class="topic-label" for="tp-t-mot"><input type="checkbox" class="check" id="tp-t-mot" checked="" name="tp-t-mot"><span class="topic-name">Motion and speed</span></label>
+              <span class="topic-end"><span class="chip ">Review Tue</span><button class="icon-btn" aria-label="Delete Motion and speed" type="button">×</button></span>
+            </li>
+            <li class="topic done">
+              <label class="topic-label" for="tp-t-newt"><input type="checkbox" class="check" id="tp-t-newt" checked="" name="tp-t-newt"><span class="topic-name">Newton’s laws</span></label>
+              <span class="topic-end"><span class="chip ">Review tomorrow</span><button class="icon-btn" aria-label="Delete Newton’s laws" type="button">×</button></span>
+            </li>
+            <li class="topic done">
+              <label class="topic-label" for="tp-t-work"><input type="checkbox" class="check" id="tp-t-work" checked="" name="tp-t-work"><span class="topic-name">Work and energy</span></label>
+              <span class="topic-end"><span class="chip ">Review Mon</span><button class="icon-btn" aria-label="Delete Work and energy" type="button">×</button></span>
+            </li>
+            <li class="topic ">
+              <label class="topic-label" for="tp-t-mom"><input type="checkbox" class="check" id="tp-t-mom" name="tp-t-mom"><span class="topic-name">Momentum</span></label>
+              <span class="topic-end"><span class="chip accent">Planned tomorrow</span><button class="icon-btn" aria-label="Delete Momentum" type="button">×</button></span>
+            </li>
+          </ul>
+          <form class="add-inline-wrap" novalidate="">
+            <div class="add-inline"><input class="input" id="nt-ch-mech" placeholder="Add a topic to Mechanics" aria-label="New topic in Mechanics" autocomplete="off" name="ch-mech"><button class="btn" type="submit">Add</button></div>
+          </form>
+        </div>
+      </section>
+      <section class="card chapter" style="--c:var(--c2)">
+        <button class="chapter-head" aria-expanded="true" aria-controls="tl-ch-wave" type="button"><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m4 6 4 4 4-4"></path>
+          </svg>
+          <h3>Waves and light</h3><span class="count num">1/3</span><span class="progress"><span style="width:33%"></span></span>
+        </button>
+        <div id="tl-ch-wave">
+          <ul class="topics">
+            <li class="topic done">
+              <label class="topic-label" for="tp-t-wav"><input type="checkbox" class="check" id="tp-t-wav" checked="" name="tp-t-wav"><span class="topic-name">Wave properties</span></label>
+              <span class="topic-end"><span class="chip warn">Review today</span><button class="icon-btn" aria-label="Delete Wave properties" type="button">×</button></span>
+            </li>
+            <li class="topic ">
+              <label class="topic-label" for="tp-t-snd"><input type="checkbox" class="check" id="tp-t-snd" name="tp-t-snd"><span class="topic-name">Sound</span></label>
+              <span class="topic-end"><span class="chip ">Not started</span><button class="icon-btn" aria-label="Delete Sound" type="button">×</button></span>
+            </li>
+            <li class="topic ">
+              <label class="topic-label" for="tp-t-ref"><input type="checkbox" class="check" id="tp-t-ref" name="tp-t-ref"><span class="topic-name">Reflection</span></label>
+              <span class="topic-end"><span class="chip ">Not started</span><button class="icon-btn" aria-label="Delete Reflection" type="button">×</button></span>
+            </li>
+          </ul>
+          <form class="add-inline-wrap" novalidate="">
+            <div class="add-inline"><input class="input" id="nt-ch-wave" placeholder="Add a topic to Waves and light" aria-label="New topic in Waves and light" autocomplete="off" name="ch-wave"><button class="btn" type="submit">Add</button></div>
+          </form>
+        </div>
+      </section>
+      <section class="card chapter" style="--c:var(--c2)">
+        <button class="chapter-head" aria-expanded="true" aria-controls="tl-ch-elec" type="button"><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m4 6 4 4 4-4"></path>
+          </svg>
+          <h3>Electricity</h3><span class="count num">1/3</span><span class="progress"><span style="width:33%"></span></span>
+        </button>
+        <div id="tl-ch-elec">
+          <ul class="topics">
+            <li class="topic done">
+              <label class="topic-label" for="tp-t-cur"><input type="checkbox" class="check" id="tp-t-cur" checked="" name="tp-t-cur"><span class="topic-name">Electric current</span></label>
+              <span class="topic-end"><span class="chip ">Review Nov 4</span><button class="icon-btn" aria-label="Delete Electric current" type="button">×</button></span>
+            </li>
+            <li class="topic ">
+              <label class="topic-label" for="tp-t-circ"><input type="checkbox" class="check" id="tp-t-circ" name="tp-t-circ"><span class="topic-name">Circuits</span></label>
+              <span class="topic-end"><span class="chip ">Not started</span><button class="icon-btn" aria-label="Delete Circuits" type="button">×</button></span>
+            </li>
+            <li class="topic ">
+              <label class="topic-label" for="tp-t-mag"><input type="checkbox" class="check" id="tp-t-mag" name="tp-t-mag"><span class="topic-name">Magnetism</span></label>
+              <span class="topic-end"><span class="chip ">Not started</span><button class="icon-btn" aria-label="Delete Magnetism" type="button">×</button></span>
+            </li>
+          </ul>
+          <form class="add-inline-wrap" novalidate="">
+            <div class="add-inline"><input class="input" id="nt-ch-elec" placeholder="Add a topic to Electricity" aria-label="New topic in Electricity" autocomplete="off" name="ch-elec"><button class="btn" type="submit">Add</button></div>
+          </form>
+        </div>
+      </section>
+      <form class="card" novalidate="" style="padding:0">
+        <div class="add-inline" style="border:0"><input class="input" id="f-chapter" placeholder="New chapter name" aria-label="New chapter name" autocomplete="off" name="chapter"><button class="btn" type="submit">＋ Chapter</button></div>
+      </form>
+    </div>
+    <div class="danger-zone">
+      <p>Remove this subject and everything in it.</p><button class="btn danger" type="button">Delete subject</button>
+    </div>
+  </main>
+  <nav class="bottom" aria-label="Main" id="bottomTabs"><a class="tab" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3.5" y="5" width="17" height="15" rx="3"></rect>
+        <path d="M3.5 10h17M8 3v4M16 3v4"></path>
+        <path d="m9 15 2 2 4-4"></path>
+      </svg><span>Today</span></a><a class="tab" aria-current="page" href="subjects.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 4.5h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"></path>
+        <path d="M5 17a3 3 0 0 1 3-3h10"></path>
+      </svg><span>Subjects</span></a><a class="tab" href="revise.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 12a8 8 0 0 1 14-5.3L20 9"></path>
+        <path d="M20 4v5h-5"></path>
+        <path d="M20 12a8 8 0 0 1-14 5.3L4 15"></path>
+        <path d="M4 20v-5h5"></path>
+      </svg><span>Revise</span><span class="badge num" aria-label="4 due">4</span></a><a class="tab" href="preferences.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path>
+        <circle cx="16" cy="7" r="2"></circle>
+        <circle cx="10" cy="17" r="2"></circle>
+      </svg><span>Preferences</span></a></nav>
+  <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastUndo" hidden="" type="button">Undo</button></div>
+  <script src="js/app.js"></script>
+</body>
+</html>

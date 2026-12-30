@@ -1,0 +1,19 @@
+{
+  "name": "studytrack",
+  "version": "0.1.0",
+  "private": true,
+  "description": "StudyTrack frontend: HTML, CSS and TypeScript built from the final working mockup",
+  "scripts": {
+    "build": "tsc -p . && esbuild src/main.ts --bundle --format=iife --target=es2020 --outfile=js/app.js",
+    "watch": "esbuild src/main.ts --bundle --format=iife --target=es2020 --outfile=js/app.js --watch",
+    "typecheck": "tsc -p .",
+    "test": "node tools/test-features.js",
+    "check": "node tools/check-design.js",
+    "check:update": "node tools/check-design.js --update"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.63.0",
+    "typescript": "6.0.3"
+  }
+}

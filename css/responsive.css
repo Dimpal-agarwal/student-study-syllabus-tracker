@@ -1,0 +1,19 @@
+/* Breakpoints: top tab bar and two-column Today from 760px, tighter spacing up to 420px */
+@media (min-width:760px){
+  h1{font-size:34px}
+  .top-tabs{display:flex}
+  .today-chip{margin-left:0;order:3}
+  .bottom{display:none}
+  .wrap{padding-block:28px 60px}
+  .toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+  .today-grid{grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);align-items:start}
+  .card{padding:20px}
+  .pref-grid{grid-template-columns:1fr 1fr}
+  .topics{padding-left:20px}
+}
+@media (max-width:420px){
+  .summary strong{font-size:22px}
+  .task-time{width:58px;font-size:12px}
+  .task-main{gap:8px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

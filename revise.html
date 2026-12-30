@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Revise · StudyTrack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/reset.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/today.css">
+  <link rel="stylesheet" href="css/subjects.css">
+  <link rel="stylesheet" href="css/revise.css">
+  <link rel="stylesheet" href="css/preferences.css">
+  <link rel="stylesheet" href="css/toast.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-in">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">✓</span>StudyTrack</div>
+      <nav class="top-tabs" aria-label="Main" id="topTabs"><a class="tab" href="index.html"><span>Today</span></a><a class="tab" href="subjects.html"><span>Subjects</span></a><a class="tab" aria-current="page" href="revise.html"><span>Revise</span><span class="badge num" aria-label="4 due">4</span></a><a class="tab" href="preferences.html"><span>Preferences</span></a></nav>
+      <span class="today-chip num" id="todayChip">Wed, Oct 28</span>
+    </div>
+  </header>
+  <main class="wrap" id="view">
+    <div class="page-head">
+      <div>
+        <h1>Revise</h1>
+        <p class="sub">Each topic comes back for a quick review, with longer gaps each time you remember it.</p>
+        <div class="ladder" aria-label="Review schedule"><span class="chip">Learn</span><span class="arrow">→</span><span class="chip">1 day</span><span class="arrow">→</span><span class="chip">3 days</span><span class="arrow">→</span><span class="chip">7 days</span><span class="arrow">→</span><span class="chip">14 days</span><span class="arrow">→</span><span class="chip">30 days</span></div>
+      </div>
+    </div>
+    <div class="summary">
+      <div class="card"><strong class="num">4</strong><span>Due now</span></div>
+      <div class="card"><strong class="num">5</strong><span>Next 3 days</span></div>
+      <div class="card"><strong class="num">4</strong><span>Revised this week</span></div>
+    </div>
+    <div class="stack">
+      <section class="card" aria-labelledby="dueH">
+        <div class="card-head">
+          <h2 id="dueH">Due now</h2><span class="meta">4 topics</span>
+        </div>
+        <ul class="rev-list">
+          <li class="rev"><i class="dot" style="--c:var(--c1)"></i>
+            <div class="rev-main"><strong>Matrices</strong><span class="rev-meta">Mathematics · 2nd review · last reviewed 5 days ago <span class="chip bad">Overdue 2 days</span></span></div><button class="btn small primary" type="button">Mark revised</button>
+          </li>
+          <li class="rev"><i class="dot" style="--c:var(--c3)"></i>
+            <div class="rev-main"><strong>Ionic bonds</strong><span class="rev-meta">Chemistry · 3rd review · last reviewed 9 days ago <span class="chip bad">Overdue 2 days</span></span></div><button class="btn small primary" type="button">Mark revised</button>
+          </li>
+          <li class="rev"><i class="dot" style="--c:var(--c1)"></i>
+            <div class="rev-main"><strong>Linear equations</strong><span class="rev-meta">Mathematics · 2nd review · last reviewed 3 days ago</span></div><button class="btn small primary" type="button">Mark revised</button>
+          </li>
+          <li class="rev"><i class="dot" style="--c:var(--c2)"></i>
+            <div class="rev-main"><strong>Wave properties</strong><span class="rev-meta">Physics · 3rd review · last reviewed 7 days ago</span></div><button class="btn small primary" type="button">Mark revised</button>
+          </li>
+        </ul>
+      </section>
+      <section class="card" aria-labelledby="upH">
+        <div class="card-head">
+          <h2 id="upH">Coming up</h2><span class="meta">Next 3 days</span>
+        </div>
+        <p class="date-group">Tomorrow · Oct 29</p>
+        <ul class="rev-list">
+          <li class="rev"><i class="dot" style="--c:var(--c1)"></i>
+            <div class="rev-main"><strong>Trigonometric identities</strong><span class="rev-meta">Mathematics · 3rd review · last reviewed 6 days ago</span></div><button class="btn small" type="button">Review early</button>
+          </li>
+          <li class="rev"><i class="dot" style="--c:var(--c2)"></i>
+            <div class="rev-main"><strong>Newton’s laws</strong><span class="rev-meta">Physics · 1st review · learned today</span></div><button class="btn small" type="button">Review early</button>
+          </li>
+          <li class="rev"><i class="dot" style="--c:var(--c3)"></i>
+            <div class="rev-main"><strong>Covalent bonds</strong><span class="rev-meta">Chemistry · 1st review · learned today</span></div><button class="btn small" type="button">Review early</button>
+          </li>
+        </ul>
+        <p class="date-group">Fri · Oct 30</p>
+        <ul class="rev-list">
+          <li class="rev"><i class="dot" style="--c:var(--c1)"></i>
+            <div class="rev-main"><strong>Trigonometric ratios</strong><span class="rev-meta">Mathematics · 2nd review · last reviewed yesterday</span></div><button class="btn small" type="button">Review early</button>
+          </li>
+        </ul>
+        <p class="date-group">Sat · Oct 31</p>
+        <ul class="rev-list">
+          <li class="rev"><i class="dot" style="--c:var(--c1)"></i>
+            <div class="rev-main"><strong>Circles</strong><span class="rev-meta">Mathematics · 3rd review · last reviewed 4 days ago</span></div><button class="btn small" type="button">Review early</button>
+          </li>
+        </ul>
+      </section>
+      <section class="card" aria-labelledby="reH">
+        <div class="card-head">
+          <h2 id="reH">Recently revised</h2><span class="meta">Last 3 days</span>
+        </div>
+        <ul class="rev-list">
+          <li class="rev"><i class="dot" style="--c:var(--c1)"></i>
+            <div class="rev-main"><strong>Quadratic equations</strong><span class="rev-meta">Mathematics · reviewed today</span></div><span class="chip good">Next Nov 4</span>
+          </li>
+          <li class="rev"><i class="dot" style="--c:var(--c1)"></i>
+            <div class="rev-main"><strong>Trigonometric ratios</strong><span class="rev-meta">Mathematics · reviewed yesterday</span></div><span class="chip good">Next Fri</span>
+          </li>
+          <li class="rev"><i class="dot" style="--c:var(--c2)"></i>
+            <div class="rev-main"><strong>Motion and speed</strong><span class="rev-meta">Physics · reviewed yesterday</span></div><span class="chip good">Next Tue</span>
+          </li>
+          <li class="rev"><i class="dot" style="--c:var(--c3)"></i>
+            <div class="rev-main"><strong>Balancing equations</strong><span class="rev-meta">Chemistry · reviewed 2 days ago</span></div><span class="chip good">Next Mon</span>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </main>
+  <nav class="bottom" aria-label="Main" id="bottomTabs"><a class="tab" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3.5" y="5" width="17" height="15" rx="3"></rect>
+        <path d="M3.5 10h17M8 3v4M16 3v4"></path>
+        <path d="m9 15 2 2 4-4"></path>
+      </svg><span>Today</span></a><a class="tab" href="subjects.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 4.5h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"></path>
+        <path d="M5 17a3 3 0 0 1 3-3h10"></path>
+      </svg><span>Subjects</span></a><a class="tab" aria-current="page" href="revise.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 12a8 8 0 0 1 14-5.3L20 9"></path>
+        <path d="M20 4v5h-5"></path>
+        <path d="M20 12a8 8 0 0 1-14 5.3L4 15"></path>
+        <path d="M4 20v-5h5"></path>
+      </svg><span>Revise</span><span class="badge num" aria-label="4 due">4</span></a><a class="tab" href="preferences.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path>
+        <circle cx="16" cy="7" r="2"></circle>
+        <circle cx="10" cy="17" r="2"></circle>
+      </svg><span>Preferences</span></a></nav>
+  <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastUndo" hidden="" type="button">Undo</button></div>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+/* Toast */
+.toast{position:fixed;left:50%;transform:translate(-50%,16px);bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:20;width:max-content;max-width:calc(100vw - 32px);
+  background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{border:0;background:transparent;color:var(--bg);font-weight:700;text-decoration:underline;min-height:36px;padding:0 8px}
+.toast button[hidden]{display:none}

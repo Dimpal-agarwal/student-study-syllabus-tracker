@@ -1,0 +1,16 @@
+/* Revise */
+.ladder{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;font-size:13px;color:var(--muted)}
+.ladder .chip{background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.ladder .arrow{color:var(--muted)}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.summary .card{padding:12px 14px}
+.summary strong{display:block;font-family:var(--font-display);font-size:26px;line-height:1.1}
+.summary span{font-size:13px;color:var(--muted)}
+.rev-list{list-style:none;margin:0;padding:0}
+.rev{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+.rev:first-child{border-top:0;padding-top:0}
+.rev-main{flex:1 1 200px;min-width:0;display:grid;gap:3px}
+.rev-main strong{overflow-wrap:anywhere}
+.rev-meta{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.date-group{font-size:13px;font-weight:700;color:var(--muted);margin:12px 0 4px}
+.date-group:first-child{margin-top:0}
