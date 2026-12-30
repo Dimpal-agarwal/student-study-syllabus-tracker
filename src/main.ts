@@ -1,6 +1,6 @@
 /** StudyTrack: makes the static pages interactive. Loaded at the end of every page's <body>. */
 import { bindEvents } from './actions';
-import { isIsoDate } from './dates';
+import { TODAY, isIsoDate, refreshToday } from './dates';
 import { detectPage, ui } from './pages';
 import { render } from './render';
 import { STORAGE_KEY, load, restore, save, setState } from './store';
@@ -29,6 +29,15 @@ function boot(): void {
   window.addEventListener('pageshow', e => { if (e.persisted) reloadFromStorage(); });
   // Keep pages open in other tabs in step.
   window.addEventListener('storage', e => { if (e.key === STORAGE_KEY) reloadFromStorage(); });
+  // A page left open past midnight moves on to the new day.
+  const onNewDay = (): void => {
+    const was = TODAY;
+    if (!refreshToday()) return;
+    if (ui.day === was) ui.day = TODAY;
+    render();
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) onNewDay(); });
+  window.setInterval(onNewDay, 60_000);
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

@@ -45,7 +45,7 @@ Fonts are Bricolage Grotesque (headings) and Figtree (text), from Google Fonts.
 | Revise | Mark revised and Review early, which move topics up the 1, 3, 7, 14, 30-day review ladder, with Undo; the Revise badge counts topics due |
 | Preferences | Daily task goal, week start day, Show and Copy CSV, Reset demo data |
 
-Escape closes an open form. Changes are saved in the browser's local storage (`studytrack-data-v1`), so they survive reloads, and pages open in other tabs update too. "Today" is fixed at Wed, Oct 28, 2026, so the sample data always reads the same, as in the mockup.
+Escape closes an open form. Changes are saved in the browser's local storage (`studytrack-data-v1`), so they survive reloads, and pages open in other tabs update too. "Today" is the real date on your device, and a page left open past midnight moves on to the new day. The sample data is laid out around today, so a first visit always shows a plan for today, revision due and an exam 18 days away, as in the mockup.
 
 ## TypeScript
 
@@ -89,7 +89,7 @@ Run it after every change. It fails if any pixel differs, a page scrolls sideway
 
 ## Feature tests
 
-`npm test` clicks through every button, form and link in a real browser at desktop and phone width (109 checks) and fails on any script error.
+`npm test` clicks through every button, form and link in a real browser at desktop and phone width (119 checks), checks that the app follows the real date, and fails on any script error. Both checks pin the clock to Wed, Oct 28, 2026, the day shown in the mockup, so the pages always render the same.
 
 ## Continuous integration
 

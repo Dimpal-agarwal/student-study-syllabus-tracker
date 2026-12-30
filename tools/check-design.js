@@ -16,6 +16,8 @@ const sizes=[{name:'desktop',width:1280,height:900,mobile:false},{name:'phone',w
 
 async function capture(browser,file,size){
   const ctx=await browser.newContext({viewport:{width:size.width,height:size.height},deviceScaleFactor:2,isMobile:size.mobile,hasTouch:size.mobile});
+  // The sample data is laid out around today; check it on the mockup's own day.
+  await ctx.clock.setFixedTime(new Date('2026-10-28T12:00:00'));
   const page=await ctx.newPage();const errors=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>errors.push('could not load '+r.url()));
   const [name,query]=file.split('?');

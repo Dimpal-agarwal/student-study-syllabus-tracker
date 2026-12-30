@@ -8,6 +8,8 @@ const eq=(name,actual,expected)=>check(name,actual===expected,`got ${JSON.string
 
 async function suite(browser,{width,height,mobile}){
   const ctx=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile});
+  // The sample data is laid out around today; most checks run on the mockup's own day.
+  await ctx.clock.setFixedTime(new Date('2026-10-28T12:00:00'));
   await ctx.grantPermissions(['clipboard-read','clipboard-write']).catch(()=>{});
   const p=await ctx.newPage();p.on('pageerror',e=>errors.push(`${width}px: ${e.message}`));
   const go=async f=>{await p.goto(url(f));await p.waitForTimeout(50)};
@@ -162,8 +164,37 @@ async function suite(browser,{width,height,mobile}){
   await ctx.close();
 }
 
+// The app follows the real date: the sample data moves with it, and a page left open past midnight moves on.
+async function dates(browser){
+  const ctx=await browser.newContext({viewport:{width:1280,height:900}});
+  await ctx.clock.setFixedTime(new Date('2027-03-10T12:00:00'));
+  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(`dates: ${e.message}`));
+  const text=async sel=>(await p.textContent(sel)??'').replace(/\s+/g,' ').trim();
+  await p.goto(url('index.html'));await p.evaluate(()=>{localStorage.clear();sessionStorage.clear()});await p.goto(url('index.html'));
+  eq('real date: Today shows the current date',await text('.eyebrow'),'Wednesday, March 10');
+  eq('real date: header date chip',await text('#todayChip'),'Wed, Mar 10');
+  eq('real date: sample plan moves with it',await text('.goal-line .num'),'3 of 4 tasks done');
+  check('real date: sample plan on today',(await text('.tasks')).includes('Heights and distances'));
+  eq('real date: exam countdown kept',await text('.exam-days .num'),'18');
+  await p.goto(url('revise.html'));
+  check('real date: revision due kept',(await text('#topTabs')).includes('4'));
+  await p.goto(url('subject-physics.html'));
+  await p.click('button:has-text("Edit")');
+  eq('real date: exam date picker starts today',await p.getAttribute('#f-edate','min'),'2027-03-10');
+  // Past midnight
+  await ctx.clock.setFixedTime(new Date('2027-03-10T23:59:00'));
+  await p.goto(url('index.html'));
+  eq('midnight: before',await text('.eyebrow'),'Wednesday, March 10');
+  await ctx.clock.setFixedTime(new Date('2027-03-11T00:01:00'));
+  await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  eq('midnight: Today moves to the new day',await text('.eyebrow'),'Thursday, March 11');
+  eq('midnight: header date chip moves',await text('#todayChip'),'Thu, Mar 11');
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
+  await dates(browser);
   await suite(browser,{width:1280,height:900,mobile:false});
   await suite(browser,{width:390,height:844,mobile:true});
   await browser.close();

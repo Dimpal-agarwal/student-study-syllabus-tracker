@@ -1,5 +1,20 @@
-/** "Today" is fixed so the sample data always reads the same, as in the final mockup. */
-export const TODAY = '2026-10-28';
+/** The day the sample data was written for: the day shown in the final mockup. */
+export const SAMPLE_DAY = '2026-10-28';
+
+/** A date as YYYY-MM-DD in the user's own time zone. */
+export const localIso = (d: Date = new Date()): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Today's date on the user's device. Updated by refreshToday when the date changes while the app is open. */
+export let TODAY = localIso();
+
+/** Moves TODAY on if the date has changed since it was last read. Returns true if it changed. */
+export function refreshToday(): boolean {
+  const now = localIso();
+  if (now === TODAY) return false;
+  TODAY = now;
+  return true;
+}
 
 /** Days until the next review, after each successful review. */
 export const LADDER: readonly number[] = [1, 3, 7, 14, 30];

@@ -1,3 +1,4 @@
+import { SAMPLE_DAY, TODAY, addDays, diff } from './dates';
 import type { State, Topic, TopicProgress } from './types';
 
 const blank: TopicProgress = { done: false, doneOn: null, reviews: 0, lastReviewed: null, nextReview: null };
@@ -5,8 +6,28 @@ const T = (id: string, name: string, o: Partial<TopicProgress> = {}): Topic => (
 const D = (doneOn: string, reviews: number, lastReviewed: string, nextReview: string): Partial<TopicProgress> =>
   ({ done: true, doneOn, reviews, lastReviewed, nextReview });
 
-/** The sample subjects and plan from the final mockup. */
+/** The sample subjects and plan from the final mockup, moved so that the mockup's day falls on today. */
 export function seed(): State {
+  return shiftDates(sampleData(), diff(SAMPLE_DAY, TODAY));
+}
+
+/** Moves every date in the data by n days. */
+function shiftDates(s: State, n: number): State {
+  if (n === 0) return s;
+  const m = (d: string | null | undefined) => (d ? addDays(d, n) : d);
+  const progress = (p: Partial<TopicProgress>) => {
+    if (p.doneOn) p.doneOn = m(p.doneOn);
+    if (p.lastReviewed) p.lastReviewed = m(p.lastReviewed);
+    if (p.nextReview) p.nextReview = m(p.nextReview);
+  };
+  for (const sub of s.subjects) for (const c of sub.chapters) for (const t of c.topics) progress(t);
+  for (const e of s.exams) e.date = addDays(e.date, n);
+  for (const k of s.tasks) { k.date = addDays(k.date, n); if (k.prev) progress(k.prev); }
+  s.log = Object.fromEntries(Object.entries(s.log).map(([d, v]) => [addDays(d, n), v]));
+  return s;
+}
+
+function sampleData(): State {
   return {
     settings: { goal: 4, weekStartsMonday: true },
     subjects: [

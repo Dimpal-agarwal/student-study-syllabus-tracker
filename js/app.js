@@ -1,7 +1,15 @@
 "use strict";
 (() => {
   // src/dates.ts
-  var TODAY = "2026-10-28";
+  var SAMPLE_DAY = "2026-10-28";
+  var localIso = (d = /* @__PURE__ */ new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  var TODAY = localIso();
+  function refreshToday() {
+    const now = localIso();
+    if (now === TODAY) return false;
+    TODAY = now;
+    return true;
+  }
   var LADDER = [1, 3, 7, 14, 30];
   var toDate = (s) => /* @__PURE__ */ new Date(s + "T00:00:00Z");
   var isIsoDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(toDate(s).getTime());
@@ -60,6 +68,26 @@
   var T = (id, name, o = {}) => ({ id, name, ...blank, ...o });
   var D = (doneOn, reviews, lastReviewed, nextReview) => ({ done: true, doneOn, reviews, lastReviewed, nextReview });
   function seed() {
+    return shiftDates(sampleData(), diff(SAMPLE_DAY, TODAY));
+  }
+  function shiftDates(s, n) {
+    if (n === 0) return s;
+    const m = (d) => d ? addDays(d, n) : d;
+    const progress = (p) => {
+      if (p.doneOn) p.doneOn = m(p.doneOn);
+      if (p.lastReviewed) p.lastReviewed = m(p.lastReviewed);
+      if (p.nextReview) p.nextReview = m(p.nextReview);
+    };
+    for (const sub of s.subjects) for (const c of sub.chapters) for (const t of c.topics) progress(t);
+    for (const e of s.exams) e.date = addDays(e.date, n);
+    for (const k of s.tasks) {
+      k.date = addDays(k.date, n);
+      if (k.prev) progress(k.prev);
+    }
+    s.log = Object.fromEntries(Object.entries(s.log).map(([d, v]) => [addDays(d, n), v]));
+    return s;
+  }
+  function sampleData() {
     return {
       settings: { goal: 4, weekStartsMonday: true },
       subjects: [
@@ -920,6 +948,16 @@
     window.addEventListener("storage", (e) => {
       if (e.key === STORAGE_KEY) reloadFromStorage();
     });
+    const onNewDay = () => {
+      const was = TODAY;
+      if (!refreshToday()) return;
+      if (ui.day === was) ui.day = TODAY;
+      render();
+    };
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) onNewDay();
+    });
+    window.setInterval(onNewDay, 6e4);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
