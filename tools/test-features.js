@@ -237,17 +237,72 @@ async function keyboard(browser){
   await p.goto(url('subject-physics.html'));
   await p.focus('[data-act="editExam"]');await p.keyboard.press('Enter');await p.keyboard.press('Escape');
   eq('keyboard: closing the exam form returns focus to Edit',await active(),'editExam');
-  await p.focus('[data-act="askDeleteSubject"]');await p.keyboard.press('Enter');await p.focus('[data-act="cancelConfirm"]');await p.keyboard.press('Enter');
+  await p.focus('[data-act="askDeleteSubject"]');await p.keyboard.press('Enter');
+  eq('keyboard: Delete subject moves focus to the safe choice, Keep it',await active(),'cancelConfirm');
+  await p.keyboard.press('Enter');
   eq('keyboard: Keep it returns focus to Delete subject',await active(),'askDeleteSubject');
   await p.goto(url('preferences.html'));
   await p.focus('[data-act="askReset"]');await p.keyboard.press('Enter');await p.focus('[data-act="reset"]');await p.keyboard.press('Enter');
   eq('keyboard: after Reset, focus is back on the Reset button',await active(),'askReset');
+  await p.goto(url('subject-physics.html'));await p.click('[data-act="askDeleteSubject"]');
+  eq('mouse: Delete subject focuses Keep it, not a text box',await active(),'cancelConfirm');
+  await p.click('[data-act="delTopic"][data-id="t-mot"]');
+  check('mouse: deleting a topic leaves no text box focused',await p.evaluate(()=>!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)||document.activeElement.type==='checkbox'));
   await ctx.close();
+}
+
+// Dark mode follows the device setting; text on the red badge and buttons stays readable.
+async function darkMode(browser){
+  const ctx=await browser.newContext({viewport:{width:1280,height:900},colorScheme:'dark'});
+  await ctx.clock.setFixedTime(new Date('2026-10-28T12:00:00'));
+  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(`dark: ${e.message}`));
+  const contrast=sel=>p.evaluate(sel=>{const lum=c=>{const m=c.match(/\d+(\.\d+)?/g).map(Number);const f=v=>{v/=255;return v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4};return 0.2126*f(m[0])+0.7152*f(m[1])+0.0722*f(m[2])};
+    const cs=getComputedStyle(document.querySelector(sel));const a=lum(cs.color),b=lum(cs.backgroundColor);return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)},sel);
+  await p.goto(url('index.html'));await p.evaluate(()=>{localStorage.clear();sessionStorage.clear()});await p.goto(url('index.html'));
+  eq('dark mode: page uses the dark theme',await p.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(17, 20, 25)');
+  check('dark mode: Revise badge readable',await contrast('#topTabs .badge')>=4.5);
+  await p.goto(url('subject-physics.html'));await p.click('[data-act="askDeleteSubject"]');
+  check('dark mode: Delete subject button readable',await contrast('.btn.danger.solid')>=4.5);
+  await ctx.close();
+}
+
+// Offline: served from a website, the app keeps a copy of itself and opens without a connection.
+async function offline(browser){
+  const http=require('http'),fs=require('fs');
+  const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png'};
+  const server=http.createServer((req,res)=>{
+    const rel=decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/,'')||'index.html';const file=path.join(root,rel);
+    if(!file.startsWith(root)||!fs.existsSync(file)||fs.statSync(file).isDirectory()){res.writeHead(404);res.end();return}
+    res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream'});fs.createReadStream(file).pipe(res);
+  });
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}/`;
+  const ctx=await browser.newContext({viewport:{width:1280,height:900}});
+  await ctx.clock.setFixedTime(new Date('2026-10-28T12:00:00'));
+  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(`offline: ${e.message}`));
+  const text=async sel=>(await p.textContent(sel)??'').replace(/\s+/g,' ').trim();
+  await p.goto(base+'index.html');
+  check('offline: app installs its offline copy',await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true)).catch(()=>false));
+  await p.reload();await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  await p.check('#cb-k6');
+  await ctx.setOffline(true);
+  for(const [f,h] of [['index.html','Today'],['subjects.html','Subjects'],['subject.html?id=phys','Physics'],['revise.html','Revise'],['preferences.html','Preferences']]){
+    const ok=await p.goto(base+f).then(()=>true,()=>false);
+    eq(`offline: ${f} opens without a connection`,ok?await text('h1'):'(did not load)',h);
+  }
+  await p.goto(base+'index.html');
+  eq('offline: saved progress still there',await text('.goal-line .num'),'4 of 4 tasks done');
+  check('offline: fonts load offline',await p.evaluate(async()=>{await document.fonts.ready;const loaded=fam=>[...document.fonts].some(f=>f.family.replace(/"/g,'')===fam&&f.status==='loaded');return loaded('Figtree')&&loaded('Bricolage Grotesque')}));
+  await ctx.setOffline(false);
+  const icons=await p.evaluate(async()=>{const m=await (await fetch('manifest.webmanifest')).json();return Promise.all([...m.icons.map(i=>i.src),'icons/apple-touch-icon.png'].map(async s=>(await fetch(s)).ok))});
+  check('install: manifest icons all exist',icons.length===4&&icons.every(Boolean));
+  await ctx.setOffline(false);await ctx.close();server.close();
 }
 
 (async()=>{
   const browser=await chromium.launch();
+  await offline(browser);
   await keyboard(browser);
+  await darkMode(browser);
   await damagedData(browser);
   await dates(browser);
   await suite(browser,{width:1280,height:900,mobile:false});

@@ -47,6 +47,12 @@ Fonts are Bricolage Grotesque (headings) and Figtree (text), from Google Fonts.
 
 Escape closes an open form. Keyboard users keep their place: when a form closes, focus goes back to the button that opened it, and after a delete it moves to the next row. Every page passes an automated accessibility audit (axe-core) at desktop and phone width. Saved data is checked when it loads: data from an older version or a damaged backup is repaired where possible, and unreadable data falls back to the sample instead of breaking the app. Changes are saved in the browser's local storage (`studytrack-data-v1`), so they survive reloads, and pages open in other tabs update too. "Today" is the real date on your device, and a page left open past midnight moves on to the new day. The sample data is laid out around today, so a first visit always shows a plan for today, revision due and an exam 18 days away, as in the mockup.
 
+## Dark mode, offline and installing
+
+- **Dark mode** follows the device setting, using the dark colours in `css/tokens.css`. Every page passes the accessibility audit in dark mode too, including colour contrast.
+- **Offline:** when StudyTrack is served from a website, `sw.js` keeps a copy of the app and its fonts, so it opens and works without a connection. Its own files are fetched fresh whenever the network is available, so updates show up right away. If you add a page, CSS file or icon, add it to `APP_FILES` in `sw.js`. Browsers don't run this for files opened straight from disk; everything else works the same there.
+- **Installing:** `manifest.webmanifest` and the icons in `icons/` let phones and computers install StudyTrack like an app, from the browser's "Add to Home Screen" or "Install" option.
+
 ## TypeScript
 
 The source is in `src/` and is bundled into `js/app.js`, which every page loads at the end of `<body>`. The JavaScript redraws each page from saved data, using the same markup as the HTML files, so the design doesn't change.
@@ -90,7 +96,7 @@ Run it after every change. It fails if any pixel differs, a page scrolls sideway
 
 ## Feature tests
 
-`npm test` clicks through every button, form and link in a real browser at desktop and phone width (133 checks), checks that the app follows the real date, repairs damaged saved data and keeps keyboard focus in place, and fails on any script error. Both checks pin the clock to Wed, Oct 28, 2026, the day shown in the mockup, so the pages always render the same.
+`npm test` clicks through every button, form and link in a real browser at desktop and phone width (148 checks), checks that the app follows the real date, repairs damaged saved data, keeps keyboard focus in place, stays readable in dark mode and works offline, and fails on any script error. Both checks pin the clock to Wed, Oct 28, 2026, the day shown in the mockup, so the pages always render the same.
 
 ## Continuous integration
 

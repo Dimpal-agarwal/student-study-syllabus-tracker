@@ -662,8 +662,9 @@
     });
     if (active) {
       const find = (k) => k ? document.getElementById(k) ?? view.querySelector(`[data-fk="${CSS.escape(k)}"]`) : null;
+      const typing = (x) => x instanceof HTMLTextAreaElement || x instanceof HTMLInputElement && x.type !== "checkbox" && x.type !== "radio";
       const nearby = at < 0 ? [] : [...keys.slice(at + 1), ...keys.slice(0, at).reverse()];
-      const el2 = find(fk) ?? find(returnTo) ?? nearby.map(find).find((x) => x) ?? null;
+      const el2 = find(fk) ?? find(returnTo) ?? nearby.map(find).find((x) => x && !typing(x)) ?? null;
       el2?.focus({ preventScroll: true });
     }
     renderNav();
@@ -728,6 +729,7 @@
       toast("Undone");
     });
   }
+  var focusAct = (act) => document.querySelector(`#view [data-act="${act}"]`)?.focus();
   function closeForms() {
     ui.addTask = false;
     ui.examForm = false;
@@ -793,6 +795,7 @@
     askDeleteSubject: () => {
       ui.confirm = "subject";
       render();
+      focusAct("cancelConfirm");
     },
     cancelConfirm: () => {
       ui.confirm = null;
@@ -841,6 +844,7 @@
     askReset: () => {
       ui.confirm = "reset";
       render();
+      focusAct("cancelConfirm");
     },
     reset: () => {
       setState(seed());
@@ -1042,6 +1046,12 @@
       if (!document.hidden) onNewDay();
     });
     window.setInterval(onNewDay, 6e4);
+  }
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {
+      });
+    });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();

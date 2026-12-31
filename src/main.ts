@@ -40,5 +40,11 @@ function boot(): void {
   window.setInterval(onNewDay, 60_000);
 }
 
+// Offline support: keep a copy of the app so it opens without a connection. Only on a real website:
+// browsers don't run service workers for files opened straight from disk.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* offline support is optional */ }); });
+}
+
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();

@@ -25,6 +25,9 @@ function withUndo<T>(change: () => T, msg: string | ((result: T) => string)): vo
   toast(typeof msg === 'function' ? msg(result) : msg, () => { restore(snap); commit(); toast('Undone'); });
 }
 
+/** Focuses a control by its action, e.g. the safe choice in a confirmation. */
+const focusAct = (act: string): void => document.querySelector<HTMLElement>(`#view [data-act="${act}"]`)?.focus();
+
 function closeForms(): void {
   ui.addTask = false;
   ui.examForm = false;
@@ -72,7 +75,7 @@ const clickActions: Record<string, Handler> = {
   editExam: () => { ui.examForm = true; ui.errors = {}; render(); byId('f-edate')?.focus(); },
   cancelExam: () => { ui.examForm = false; ui.errors = {}; render(); },
   removeExam: () => withUndo(() => { state.exams = state.exams.filter(e => e.subjectId !== ui.subjectId); }, 'Exam removed'),
-  askDeleteSubject: () => { ui.confirm = 'subject'; render(); },
+  askDeleteSubject: () => { ui.confirm = 'subject'; render(); focusAct('cancelConfirm'); },
   cancelConfirm: () => { ui.confirm = null; render(); },
   deleteSubject: () => {
     const s = findSubject(ui.subjectId);
@@ -105,7 +108,7 @@ const clickActions: Record<string, Handler> = {
     if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(() => toast('CSV copied'), selectInstead);
     else selectInstead();
   },
-  askReset: () => { ui.confirm = 'reset'; render(); },
+  askReset: () => { ui.confirm = 'reset'; render(); focusAct('cancelConfirm'); },
   reset: () => {
     setState(seed());
     Object.assign(ui, { day: TODAY, confirm: null, addTask: false, exportOpen: false, examForm: false, errors: {} });

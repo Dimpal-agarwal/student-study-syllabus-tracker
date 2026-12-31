@@ -1,9 +1,9 @@
-/* Design tokens: colours, fonts, radii, spacing. Light theme, with dark-theme values for later */
+/* Design tokens: colours, fonts, radii, spacing. Light theme, and a dark theme that follows the device setting */
 /* Layout: mobile-first single column with a bottom tab bar; from 760px a top tab bar, and Today splits into plan + side column */
 :root{
   --bg:#f5f6f8; --surface:#ffffff; --sunk:#eef0f4; --ink:#1a1f2b; --muted:#566070; --line:#e1e4ea;
   --accent:#3949c7; --accent-soft:#e9ecfb; --accent-ink:#ffffff; --hl:#fff0a6;
-  --good:#1b7a45; --good-soft:#e2f3e9; --warn:#8f5300; --warn-soft:#fcefd7; --bad:#b3381f; --bad-soft:#fbe6e0;
+  --good:#1b7a45; --good-soft:#e2f3e9; --warn:#8f5300; --warn-soft:#fcefd7; --bad:#b3381f; --bad-soft:#fbe6e0; --bad-ink:#ffffff;
   --c1:#3f63d6; --c2:#d0602a; --c3:#198c64; --c4:#8a4fd1; --c5:#c2387a;
   --font-display:"Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-body:"Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -12,10 +12,10 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#111419; --surface:#191d24; --sunk:#222731; --ink:#e8eaef; --muted:#a3aab8; --line:#2c323d;
   --accent:#93a0ff; --accent-soft:#262c4d; --accent-ink:#11142b; --hl:#4d4416;
-  --good:#63d093; --good-soft:#17301f; --warn:#f1b55c; --warn-soft:#35291299; --bad:#ff8c75; --bad-soft:#3b1d18;
+  --good:#63d093; --good-soft:#17301f; --warn:#f1b55c; --warn-soft:#35291299; --bad:#ff8c75; --bad-soft:#3b1d18; --bad-ink:#2a0f0a;
   --c1:#7f9af1; --c2:#f08b57; --c3:#4cc495; --c4:#b48bf1; --c5:#ef70a9; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#111419; --surface:#191d24; --sunk:#222731; --ink:#e8eaef; --muted:#a3aab8; --line:#2c323d;
   --accent:#93a0ff; --accent-soft:#262c4d; --accent-ink:#11142b; --hl:#4d4416;
-  --good:#63d093; --good-soft:#17301f; --warn:#f1b55c; --warn-soft:#35291299; --bad:#ff8c75; --bad-soft:#3b1d18;
+  --good:#63d093; --good-soft:#17301f; --warn:#f1b55c; --warn-soft:#35291299; --bad:#ff8c75; --bad-soft:#3b1d18; --bad-ink:#2a0f0a;
   --c1:#7f9af1; --c2:#f08b57; --c3:#4cc495; --c4:#b48bf1; --c5:#ef70a9; color-scheme:dark}

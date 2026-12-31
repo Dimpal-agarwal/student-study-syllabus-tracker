@@ -64,8 +64,11 @@ export function render(): void {
   if (active) {
     const find = (k: string | null): HTMLElement | null =>
       k ? document.getElementById(k) ?? view.querySelector<HTMLElement>(`[data-fk="${CSS.escape(k)}"]`) : null;
+    // Never fall back onto a text field: it would show a focus ring even after a mouse click.
+    const typing = (x: HTMLElement | null): boolean =>
+      x instanceof HTMLTextAreaElement || (x instanceof HTMLInputElement && x.type !== 'checkbox' && x.type !== 'radio');
     const nearby = at < 0 ? [] : [...keys.slice(at + 1), ...keys.slice(0, at).reverse()];
-    const el = find(fk) ?? find(returnTo) ?? nearby.map(find).find(x => x) ?? null;
+    const el = find(fk) ?? find(returnTo) ?? nearby.map(find).find(x => x && !typing(x)) ?? null;
     el?.focus({ preventScroll: true });
   }
   renderNav();
