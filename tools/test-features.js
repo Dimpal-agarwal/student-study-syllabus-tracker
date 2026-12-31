@@ -74,7 +74,8 @@ async function suite(browser,{width,height,mobile}){
 
   // ---------- Add subject ----------
   await go('subjects.html');await p.click('a:has-text("Add subject")');
-  check('add subject: opens its page with Name focused',p.url().endsWith('add-subject.html')&&await p.evaluate(()=>document.activeElement?.id==='f-sname'));
+  await p.waitForURL('**/add-subject.html');
+  check('add subject: opens its page with Name focused',await p.waitForFunction(()=>document.activeElement?.id==='f-sname',null,{timeout:5000}).then(()=>true,()=>false));
   await p.click('button:has-text("Create subject")');eq('add subject: needs a name',await text('.err'),'Give the subject a name.');
   await p.fill('#f-sname','physics');await p.click('button:has-text("Create subject")');eq('add subject: no duplicates',await text('.err'),'You already have a subject called physics.');
   await p.click('a.btn:has-text("Cancel")');eq('add subject: Cancel goes back',await h1(),'Subjects');
