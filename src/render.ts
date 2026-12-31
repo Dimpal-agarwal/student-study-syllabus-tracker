@@ -41,6 +41,11 @@ export function render(): void {
 
   const active = document.activeElement instanceof HTMLElement && view.contains(document.activeElement) ? document.activeElement : null;
   const fk = active ? focusKey(active) : null;
+  // Where focus goes if the focused control is gone after the redraw: the button that opened its form,
+  // else the next control that is still there (after a delete), else the one before it.
+  const returnTo = active?.closest<HTMLElement>('[data-return]')?.dataset.return ?? null;
+  const keys = active ? [...view.querySelectorAll<HTMLElement>('[data-fk],input[id],select[id],textarea[id]')].map(focusKey) : [];
+  const at = active ? keys.indexOf(fk) : -1;
   const drafts: Record<string, string> = {};
   view.querySelectorAll<Field>('input[id],select[id],textarea[id]').forEach(el => {
     if ((el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')) || (el instanceof HTMLTextAreaElement && el.readOnly) || el.dataset.change) return;
@@ -56,8 +61,11 @@ export function render(): void {
     el.value = value;
   }
   view.querySelectorAll<HTMLElement>('[data-act]').forEach(el => { el.dataset.fk = focusKey(el) ?? ''; });
-  if (fk) {
-    const el = document.getElementById(fk) ?? view.querySelector<HTMLElement>(`[data-fk="${CSS.escape(fk)}"]`);
+  if (active) {
+    const find = (k: string | null): HTMLElement | null =>
+      k ? document.getElementById(k) ?? view.querySelector<HTMLElement>(`[data-fk="${CSS.escape(k)}"]`) : null;
+    const nearby = at < 0 ? [] : [...keys.slice(at + 1), ...keys.slice(0, at).reverse()];
+    const el = find(fk) ?? find(returnTo) ?? nearby.map(find).find(x => x) ?? null;
     el?.focus({ preventScroll: true });
   }
   renderNav();

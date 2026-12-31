@@ -14,7 +14,7 @@ export function viewPreferences(): string {
     <section class="card"><h2 style="margin-bottom:6px">Your data</h2>
       <div class="pref"><span class="txt">Export<small>Every topic with its status and review dates.</small></span><button class="btn small" type="button" data-act="exportCsv">${ui.exportOpen ? 'Hide CSV' : 'Show CSV'}</button></div>
       ${ui.exportOpen ? `<div class="field" style="margin-bottom:12px"><textarea class="input csv" id="csvOut" readonly aria-label="CSV export">${esc(csv())}</textarea><div class="actions"><button class="btn small primary" type="button" data-act="copyCsv">Copy CSV</button></div></div>` : ''}
-      <div class="pref">${ui.confirm === 'reset' ? `<span class="txt">Replace everything with the demo data?</span><div class="actions"><button class="btn small danger solid" type="button" data-act="reset">Reset</button><button class="btn small" type="button" data-act="cancelConfirm">Cancel</button></div>`
+      <div class="pref">${ui.confirm === 'reset' ? `<span class="txt">Replace everything with the demo data?</span><div class="actions" data-return="askReset"><button class="btn small danger solid" type="button" data-act="reset">Reset</button><button class="btn small" type="button" data-act="cancelConfirm">Cancel</button></div>`
         : `<span class="txt">Reset demo data<small>Puts back the sample subjects and plan.</small></span><button class="btn small danger" type="button" data-act="askReset">Reset</button>`}</div>
     </section>
   </div>`;

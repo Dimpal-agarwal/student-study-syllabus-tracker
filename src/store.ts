@@ -1,22 +1,17 @@
 import { seed } from './data';
+import { normalize } from './normalize';
 import type { State } from './types';
 
 /** localStorage key for the user's data. */
 export const STORAGE_KEY = 'studytrack-data-v1';
 
-function looksLikeState(v: unknown): v is State {
-  if (!v || typeof v !== 'object') return false;
-  const s = v as Partial<State>;
-  return !!s.settings && Array.isArray(s.subjects) && Array.isArray(s.exams) && Array.isArray(s.tasks) && !!s.log && typeof s.log === 'object';
-}
-
-/** Reads saved data, falling back to the sample data if there is none or it can't be read. */
+/** Reads saved data, repairing it where needed, and falls back to the sample data if there is none or it can't be read. */
 export function load(): State {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed: unknown = JSON.parse(raw);
-      if (looksLikeState(parsed)) return parsed;
+      const data = normalize(JSON.parse(raw));
+      if (data) return data;
     }
   } catch { /* storage blocked or data unreadable: use the sample data */ }
   return seed();

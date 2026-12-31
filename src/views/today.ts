@@ -81,7 +81,7 @@ function addTaskForm(): string {
     const opts = s.chapters.flatMap(c => c.topics.filter(t => type === 'learn' ? !t.done : t.done).map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`));
     return opts.length ? `<optgroup label="${esc(s.name)}">${opts.join('')}</optgroup>` : '';
   }).join('');
-  return `<form class="form" data-form="addTask" novalidate>
+  return `<form class="form" data-form="addTask" data-return="addTask" novalidate>
     <div class="field"><span id="ttL">Type</span><div class="seg" role="radiogroup" aria-labelledby="ttL">
       <input type="radio" name="ttype" id="tt-learn" value="learn" data-change="taskType" ${type === 'learn' ? 'checked' : ''}><label for="tt-learn">Learn</label>
       <input type="radio" name="ttype" id="tt-review" value="review" data-change="taskType" ${type === 'review' ? 'checked' : ''}><label for="tt-review">Review</label></div></div>

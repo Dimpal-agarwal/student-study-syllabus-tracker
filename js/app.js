@@ -73,16 +73,16 @@
   function shiftDates(s, n) {
     if (n === 0) return s;
     const m = (d) => d ? addDays(d, n) : d;
-    const progress = (p) => {
+    const progress2 = (p) => {
       if (p.doneOn) p.doneOn = m(p.doneOn);
       if (p.lastReviewed) p.lastReviewed = m(p.lastReviewed);
       if (p.nextReview) p.nextReview = m(p.nextReview);
     };
-    for (const sub of s.subjects) for (const c of sub.chapters) for (const t of c.topics) progress(t);
+    for (const sub of s.subjects) for (const c of sub.chapters) for (const t of c.topics) progress2(t);
     for (const e of s.exams) e.date = addDays(e.date, n);
     for (const k of s.tasks) {
       k.date = addDays(k.date, n);
-      if (k.prev) progress(k.prev);
+      if (k.prev) progress2(k.prev);
     }
     s.log = Object.fromEntries(Object.entries(s.log).map(([d, v]) => [addDays(d, n), v]));
     return s;
@@ -123,19 +123,101 @@
     };
   }
 
+  // src/types.ts
+  var COLORS = ["c1", "c2", "c3", "c4", "c5"];
+
+  // src/normalize.ts
+  var isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  var str = (v) => typeof v === "string" && v.trim() ? v : null;
+  var date = (v) => typeof v === "string" && isIsoDate(v) ? v : null;
+  var int = (v, min, max, fallback) => typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback;
+  var list = (v, f) => Array.isArray(v) ? v.map(f).filter((x) => x !== null) : [];
+  function progress(o) {
+    return {
+      done: o.done === true,
+      doneOn: date(o.doneOn),
+      reviews: int(o.reviews, 0, 999, 0),
+      lastReviewed: date(o.lastReviewed),
+      nextReview: date(o.nextReview)
+    };
+  }
+  function partialProgress(o) {
+    const p = {};
+    if (typeof o.done === "boolean") p.done = o.done;
+    if ("doneOn" in o) p.doneOn = date(o.doneOn);
+    if ("reviews" in o) p.reviews = int(o.reviews, 0, 999, 0);
+    if ("lastReviewed" in o) p.lastReviewed = date(o.lastReviewed);
+    if ("nextReview" in o) p.nextReview = date(o.nextReview);
+    return p;
+  }
+  function topic(v) {
+    if (!isObj(v)) return null;
+    const id = str(v.id), name = str(v.name);
+    return id && name ? { id, name, ...progress(v) } : null;
+  }
+  function chapter(v) {
+    if (!isObj(v)) return null;
+    const id = str(v.id), name = str(v.name);
+    return id && name ? { id, name, topics: list(v.topics, topic) } : null;
+  }
+  function subject(v) {
+    if (!isObj(v)) return null;
+    const id = str(v.id), name = str(v.name);
+    const color = COLORS.includes(v.color) ? v.color : "c1";
+    return id && name ? { id, name, color, chapters: list(v.chapters, chapter) } : null;
+  }
+  function exam(v) {
+    if (!isObj(v)) return null;
+    const id = str(v.id), subjectId = str(v.subjectId), name = str(v.name), d = date(v.date);
+    return id && subjectId && name && d ? { id, subjectId, name, date: d } : null;
+  }
+  function task(v) {
+    if (!isObj(v)) return null;
+    const id = str(v.id), topicId = str(v.topicId), d = date(v.date);
+    const time = typeof v.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v.time) ? v.time : null;
+    if (!id || !topicId || !d || !time) return null;
+    const prev = isObj(v.prev) ? partialProgress(v.prev) : null;
+    return {
+      id,
+      date: d,
+      time,
+      topicId,
+      type: v.type === "review" ? "review" : "learn",
+      minutes: int(v.minutes, 5, 240, 30),
+      done: v.done === true,
+      prev
+    };
+  }
+  function settings(v) {
+    const o = isObj(v) ? v : {};
+    return { goal: int(o.goal, 1, 8, 4), weekStartsMonday: o.weekStartsMonday !== false };
+  }
+  function normalize(v) {
+    if (!isObj(v) || !Array.isArray(v.subjects)) return null;
+    const subjects = list(v.subjects, subject);
+    const subjectIds = new Set(subjects.map((s) => s.id));
+    const topicIds = new Set(subjects.flatMap((s) => s.chapters.flatMap((c) => c.topics.map((t) => t.id))));
+    const log = {};
+    if (isObj(v.log)) {
+      for (const [d, m] of Object.entries(v.log)) if (isIsoDate(d)) log[d] = int(m, 0, 1440, 0);
+    }
+    return {
+      settings: settings(v.settings),
+      subjects,
+      exams: list(v.exams, exam).filter((e) => subjectIds.has(e.subjectId)),
+      tasks: list(v.tasks, task).filter((k) => topicIds.has(k.topicId)),
+      log
+    };
+  }
+
   // src/store.ts
   var STORAGE_KEY = "studytrack-data-v1";
-  function looksLikeState(v) {
-    if (!v || typeof v !== "object") return false;
-    const s = v;
-    return !!s.settings && Array.isArray(s.subjects) && Array.isArray(s.exams) && Array.isArray(s.tasks) && !!s.log && typeof s.log === "object";
-  }
   function load() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw);
-        if (looksLikeState(parsed)) return parsed;
+        const data = normalize(JSON.parse(raw));
+        if (data) return data;
       }
     } catch {
     }
@@ -206,13 +288,13 @@
     return ["", "Review " + relShort(t.nextReview)];
   }
   var progressOf = (t) => ({ done: t.done, doneOn: t.doneOn, reviews: t.reviews, lastReviewed: t.lastReviewed, nextReview: t.nextReview });
-  function learn(t, date) {
-    Object.assign(t, { done: true, doneOn: date, reviews: 0, lastReviewed: null, nextReview: addDays(date, LADDER[0]) });
+  function learn(t, date2) {
+    Object.assign(t, { done: true, doneOn: date2, reviews: 0, lastReviewed: null, nextReview: addDays(date2, LADDER[0]) });
   }
-  function review(t, date) {
+  function review(t, date2) {
     t.reviews += 1;
-    t.lastReviewed = date;
-    t.nextReview = addDays(date, LADDER[Math.min(t.reviews, LADDER.length - 1)]);
+    t.lastReviewed = date2;
+    t.nextReview = addDays(date2, LADDER[Math.min(t.reviews, LADDER.length - 1)]);
   }
   function setTaskDone(k, on) {
     const f = findTopic(k.topicId);
@@ -338,7 +420,7 @@
     <section class="card"><h2 style="margin-bottom:6px">Your data</h2>
       <div class="pref"><span class="txt">Export<small>Every topic with its status and review dates.</small></span><button class="btn small" type="button" data-act="exportCsv">${ui.exportOpen ? "Hide CSV" : "Show CSV"}</button></div>
       ${ui.exportOpen ? `<div class="field" style="margin-bottom:12px"><textarea class="input csv" id="csvOut" readonly aria-label="CSV export">${esc(csv())}</textarea><div class="actions"><button class="btn small primary" type="button" data-act="copyCsv">Copy CSV</button></div></div>` : ""}
-      <div class="pref">${ui.confirm === "reset" ? `<span class="txt">Replace everything with the demo data?</span><div class="actions"><button class="btn small danger solid" type="button" data-act="reset">Reset</button><button class="btn small" type="button" data-act="cancelConfirm">Cancel</button></div>` : `<span class="txt">Reset demo data<small>Puts back the sample subjects and plan.</small></span><button class="btn small danger" type="button" data-act="askReset">Reset</button>`}</div>
+      <div class="pref">${ui.confirm === "reset" ? `<span class="txt">Replace everything with the demo data?</span><div class="actions" data-return="askReset"><button class="btn small danger solid" type="button" data-act="reset">Reset</button><button class="btn small" type="button" data-act="cancelConfirm">Cancel</button></div>` : `<span class="txt">Reset demo data<small>Puts back the sample subjects and plan.</small></span><button class="btn small danger" type="button" data-act="askReset">Reset</button>`}</div>
     </section>
   </div>`;
   }
@@ -374,7 +456,7 @@
   // src/views/subject.ts
   function viewSubject(s) {
     const x = subjectStats(s), e = examFor(s.id);
-    const examHtml = ui.examForm ? `<form class="form" data-form="exam" novalidate style="margin:0">
+    const examHtml = ui.examForm ? `<form class="form" data-form="exam" data-return="editExam" novalidate style="margin:0">
       <div class="row"><label class="field"><span>Exam name</span><input class="input" id="f-ename" name="ename" value="${esc(e ? e.name : s.name + " exam")}"></label>
       <label class="field"><span>Date</span><input class="input" type="date" id="f-edate" name="edate" min="${TODAY}" value="${e ? e.date : ""}"></label></div>
       ${ui.errors.exam ? `<p class="err" role="alert">${ui.errors.exam}</p>` : ""}
@@ -382,7 +464,7 @@
     const chapters = s.chapters.map((c) => {
       const cx = stats(c.topics), open = !ui.collapsed.has(c.id), cid = esc(c.id);
       return `<section class="card chapter" style="--c:var(--${s.color})">
-      <button class="chapter-head" type="button" data-act="chapter" data-id="${cid}" aria-expanded="${open}" aria-controls="tl-${cid}">${ICONS.chev}<h3>${esc(c.name)}</h3><span class="count num">${cx.done}/${cx.total}</span><span class="progress"><span style="width:${cx.pct}%"></span></span></button>
+      <button class="chapter-head" type="button" data-act="chapter" data-id="${cid}" aria-expanded="${open}" aria-controls="tl-${cid}">${ICONS.chev}<h3 aria-level="2">${esc(c.name)}</h3><span class="count num">${cx.done}/${cx.total}</span><span class="progress"><span style="width:${cx.pct}%"></span></span></button>
       <div id="tl-${cid}" ${open ? "" : "hidden"}>
         ${c.topics.length ? `<ul class="topics">${c.topics.map((t) => {
         const [k, txt] = topicStatus(t), tid = esc(t.id);
@@ -406,11 +488,8 @@
       <form class="card" data-form="addChapter" novalidate style="padding:0"><div class="add-inline" style="border:0"><input class="input" id="f-chapter" name="chapter" placeholder="New chapter name" aria-label="New chapter name" autocomplete="off"><button class="btn" type="submit">\uFF0B Chapter</button></div>
       ${ui.errors.chapter ? `<p class="err" role="alert" style="padding:0 14px 12px">${ui.errors.chapter}</p>` : ""}</form>
     </div>
-    <div class="danger-zone">${confirm ? `<p>Delete ${esc(s.name)} and its ${plural(x.total, "topic")}? Its tasks and exam go too.</p><div class="actions"><button class="btn danger solid" type="button" data-act="deleteSubject">Delete subject</button><button class="btn" type="button" data-act="cancelConfirm">Keep it</button></div>` : `<p>Remove this subject and everything in it.</p><button class="btn danger" type="button" data-act="askDeleteSubject">Delete subject</button>`}</div>`;
+    <div class="danger-zone">${confirm ? `<p>Delete ${esc(s.name)} and its ${plural(x.total, "topic")}? Its tasks and exam go too.</p><div class="actions" data-return="askDeleteSubject"><button class="btn danger solid" type="button" data-act="deleteSubject">Delete subject</button><button class="btn" type="button" data-act="cancelConfirm">Keep it</button></div>` : `<p>Remove this subject and everything in it.</p><button class="btn danger" type="button" data-act="askDeleteSubject">Delete subject</button>`}</div>`;
   }
-
-  // src/types.ts
-  var COLORS = ["c1", "c2", "c3", "c4", "c5"];
 
   // src/views/subjects.ts
   function viewSubjects() {
@@ -441,18 +520,18 @@
 
   // src/views/today.ts
   function viewToday() {
-    const day = ui.day, isToday = day === TODAY, future = day > TODAY, list = tasksOn(day), done = list.filter((k) => k.done);
+    const day = ui.day, isToday = day === TODAY, future = day > TODAY, list2 = tasksOn(day), done = list2.filter((k) => k.done);
     const goal = state.settings.goal, dd = diff(TODAY, day);
     const title = isToday ? "Today" : dd === 1 ? "Tomorrow" : dd === -1 ? "Yesterday" : fmt(day, { weekday: "long" });
     let goalHtml;
     if (isToday) {
       const met = done.length >= goal;
-      const note = met ? "Daily goal reached. Anything more is a bonus." : list.length < goal ? `${goal - done.length} more to reach your goal. Plan ${goal - list.length} more ${goal - list.length === 1 ? "task" : "tasks"} to get there.` : `${goal - done.length} more to reach your daily goal.`;
+      const note = met ? "Daily goal reached. Anything more is a bonus." : list2.length < goal ? `${goal - done.length} more to reach your goal. Plan ${goal - list2.length} more ${goal - list2.length === 1 ? "task" : "tasks"} to get there.` : `${goal - done.length} more to reach your daily goal.`;
       goalHtml = `<div class="goal ${met ? "met" : ""}"><div class="goal-line"><strong class="num">${done.length} of ${goal} tasks done</strong><span class="meta">Daily goal</span></div><div class="progress" role="progressbar" aria-label="Daily goal" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(done.length, goal)}"><span style="width:${Math.min(100, done.length / goal * 100)}%"></span></div><p class="goal-note">${note}</p></div>`;
     } else {
-      goalHtml = `<div class="goal"><div class="goal-line"><strong class="num">${list.length ? `${done.length} of ${plural(list.length, "task")} done` : "No tasks yet"}</strong></div>${future ? '<p class="goal-note">You can tick tasks off on the day.</p>' : ""}</div>`;
+      goalHtml = `<div class="goal"><div class="goal-line"><strong class="num">${list2.length ? `${done.length} of ${plural(list2.length, "task")} done` : "No tasks yet"}</strong></div>${future ? '<p class="goal-note">You can tick tasks off on the day.</p>' : ""}</div>`;
     }
-    const rows = list.map((k) => {
+    const rows = list2.map((k) => {
       const f = findTopic(k.topicId);
       if (!f) return "";
       const hint = k.type === "learn" && !k.done && f.t.done ? " \xB7 already done" : "";
@@ -464,11 +543,11 @@
       </label>
       <button class="icon-btn" type="button" data-act="delTask" data-id="${esc(k.id)}" aria-label="Remove ${esc(f.t.name)} from the plan">\xD7</button></li>`;
     }).join("");
-    const doneMin = done.reduce((n, k) => n + k.minutes, 0), leftMin = list.filter((k) => !k.done).reduce((n, k) => n + k.minutes, 0);
+    const doneMin = done.reduce((n, k) => n + k.minutes, 0), leftMin = list2.filter((k) => !k.done).reduce((n, k) => n + k.minutes, 0);
     const plan = `<section class="card" aria-labelledby="planH">
-    <div class="card-head"><h2 id="planH">Plan</h2><span class="meta">${plural(list.length, "task")}</span></div>
+    <div class="card-head"><h2 id="planH">Plan</h2><span class="meta">${plural(list2.length, "task")}</span></div>
     ${goalHtml}
-    ${list.length ? `<ul class="tasks">${rows}</ul>` : `<p class="empty">Nothing planned for ${isToday ? "today" : esc(dayLong(day))}.</p>`}
+    ${list2.length ? `<ul class="tasks">${rows}</ul>` : `<p class="empty">Nothing planned for ${isToday ? "today" : esc(dayLong(day))}.</p>`}
     ${ui.addTask ? addTaskForm() : ""}
     <div class="plan-foot"><span class="num">${fmtMin(doneMin)} done${leftMin ? ` \xB7 ${fmtMin(leftMin)} left` : ""}</span>${ui.addTask ? "" : `<button class="btn small primary" type="button" data-act="addTask">\uFF0B Add task</button>`}</div>
   </section>`;
@@ -494,7 +573,7 @@
     <a class="link" href="${TAB_HREF.revise}">${due.length > 3 ? `See all ${due.length} in Revise` : "Open Revise"} \u2192</a>
   </section>`;
     const ex = nextExam();
-    const exam = `<section class="card" aria-labelledby="exH"><div class="card-head"><h2 id="exH">Next exam</h2>${ex ? `<span class="meta">${esc(dayShort(ex.date))}</span>` : ""}</div>
+    const exam2 = `<section class="card" aria-labelledby="exH"><div class="card-head"><h2 id="exH">Next exam</h2>${ex ? `<span class="meta">${esc(dayShort(ex.date))}</span>` : ""}</div>
     ${ex ? `<p><strong>${esc(ex.name)}</strong></p><div class="exam-days"><strong class="num">${diff(TODAY, ex.date)}</strong><span>days to go</span></div><p class="goal-note">${pace(ex)}</p>` : `<p class="goal-note">No exam dates yet. Add one from a subject page.</p>`}
   </section>`;
     const all = allStats();
@@ -507,7 +586,7 @@
   </section>`;
     return `<div class="page-head"><div><p class="eyebrow">${esc(dayLong(day))}</p><h1>${title}</h1></div>
     <div class="day-switch"><button class="btn" type="button" data-act="day" data-n="-1" aria-label="Previous day">\u2039</button><button class="btn" type="button" data-act="day" data-n="0" ${isToday ? 'aria-current="date"' : ""}>Today</button><button class="btn" type="button" data-act="day" data-n="1" aria-label="Next day">\u203A</button></div></div>
-    <div class="today-grid"><div class="stack">${plan}</div><div class="stack">${week}${rev}${exam}${syl}</div></div>`;
+    <div class="today-grid"><div class="stack">${plan}</div><div class="stack">${week}${rev}${exam2}${syl}</div></div>`;
   }
   function addTaskForm() {
     const type = ui.taskType;
@@ -515,7 +594,7 @@
       const opts = s.chapters.flatMap((c) => c.topics.filter((t) => type === "learn" ? !t.done : t.done).map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`));
       return opts.length ? `<optgroup label="${esc(s.name)}">${opts.join("")}</optgroup>` : "";
     }).join("");
-    return `<form class="form" data-form="addTask" novalidate>
+    return `<form class="form" data-form="addTask" data-return="addTask" novalidate>
     <div class="field"><span id="ttL">Type</span><div class="seg" role="radiogroup" aria-labelledby="ttL">
       <input type="radio" name="ttype" id="tt-learn" value="learn" data-change="taskType" ${type === "learn" ? "checked" : ""}><label for="tt-learn">Learn</label>
       <input type="radio" name="ttype" id="tt-review" value="review" data-change="taskType" ${type === "review" ? "checked" : ""}><label for="tt-review">Review</label></div></div>
@@ -563,6 +642,9 @@
     }
     const active = document.activeElement instanceof HTMLElement && view.contains(document.activeElement) ? document.activeElement : null;
     const fk = active ? focusKey(active) : null;
+    const returnTo = active?.closest("[data-return]")?.dataset.return ?? null;
+    const keys = active ? [...view.querySelectorAll("[data-fk],input[id],select[id],textarea[id]")].map(focusKey) : [];
+    const at = active ? keys.indexOf(fk) : -1;
     const drafts = {};
     view.querySelectorAll("input[id],select[id],textarea[id]").forEach((el2) => {
       if (el2 instanceof HTMLInputElement && (el2.type === "checkbox" || el2.type === "radio") || el2 instanceof HTMLTextAreaElement && el2.readOnly || el2.dataset.change) return;
@@ -578,8 +660,10 @@
     view.querySelectorAll("[data-act]").forEach((el2) => {
       el2.dataset.fk = focusKey(el2) ?? "";
     });
-    if (fk) {
-      const el2 = document.getElementById(fk) ?? view.querySelector(`[data-fk="${CSS.escape(fk)}"]`);
+    if (active) {
+      const find = (k) => k ? document.getElementById(k) ?? view.querySelector(`[data-fk="${CSS.escape(k)}"]`) : null;
+      const nearby = at < 0 ? [] : [...keys.slice(at + 1), ...keys.slice(0, at).reverse()];
+      const el2 = find(fk) ?? find(returnTo) ?? nearby.map(find).find((x) => x) ?? null;
       el2?.focus({ preventScroll: true });
     }
     renderNav();
@@ -809,15 +893,15 @@
   }
   var submitActions = {
     addTask: () => {
-      const topic = byId("f-topic"), time = byId("f-time")?.value ?? "";
+      const topic2 = byId("f-topic"), time = byId("f-time")?.value ?? "";
       const minutes = Number(byId("f-min")?.value);
-      if (!topic?.value) ui.errors.task = "Choose a topic.";
+      if (!topic2?.value) ui.errors.task = "Choose a topic.";
       else if (!time) ui.errors.task = "Set a start time.";
       else if (!(minutes >= 5 && minutes <= 240)) ui.errors.task = "Use between 5 and 240 minutes.";
-      const f = topic ? findTopic(topic.value) : null;
-      if (ui.errors.task || !topic || !f) return render();
-      state.tasks.push({ id: uid("k"), date: ui.day, time, topicId: topic.value, type: ui.taskType, minutes, done: false, prev: null });
-      topic.value = "";
+      const f = topic2 ? findTopic(topic2.value) : null;
+      if (ui.errors.task || !topic2 || !f) return render();
+      state.tasks.push({ id: uid("k"), date: ui.day, time, topicId: topic2.value, type: ui.taskType, minutes, done: false, prev: null });
+      topic2.value = "";
       ui.addTask = false;
       commit();
       toast(`${f.t.name} added to ${ui.day === TODAY ? "today" : relShort(ui.day)}`);
@@ -857,13 +941,13 @@
     },
     addTopic: (form) => {
       const chId = form.dataset.ch ?? "", key = "nt-" + chId, input = byId(key);
-      const s = findSubject(ui.subjectId), chapter = s?.chapters.find((c) => c.id === chId);
+      const s = findSubject(ui.subjectId), chapter2 = s?.chapters.find((c) => c.id === chId);
       const name = input?.value.trim() ?? "";
-      if (!s || !chapter || !input) return;
+      if (!s || !chapter2 || !input) return;
       if (!name) ui.errors[key] = "Type a topic name first.";
       else if (s.chapters.some((c) => c.topics.some((t) => t.name.toLowerCase() === name.toLowerCase()))) ui.errors[key] = `${esc(s.name)} already has ${esc(name)}.`;
       if (ui.errors[key]) return render();
-      chapter.topics.push(newTopic(name));
+      chapter2.topics.push(newTopic(name));
       input.value = "";
       commit();
     },
@@ -881,13 +965,13 @@
       byId("nt-" + c.id)?.focus();
     },
     exam: () => {
-      const name = byId("f-ename")?.value.trim() ?? "", date = byId("f-edate")?.value ?? "";
+      const name = byId("f-ename")?.value.trim() ?? "", date2 = byId("f-edate")?.value ?? "";
       if (!name) ui.errors.exam = "Give the exam a name.";
-      else if (!date) ui.errors.exam = "Pick the exam date.";
-      else if (date < TODAY) ui.errors.exam = "Pick a date from today onwards.";
+      else if (!date2) ui.errors.exam = "Pick the exam date.";
+      else if (date2 < TODAY) ui.errors.exam = "Pick a date from today onwards.";
       if (ui.errors.exam || !ui.subjectId) return render();
       state.exams = state.exams.filter((e) => e.subjectId !== ui.subjectId);
-      state.exams.push({ id: uid("e"), subjectId: ui.subjectId, name, date });
+      state.exams.push({ id: uid("e"), subjectId: ui.subjectId, name, date: date2 });
       ui.examForm = false;
       commit();
       toast("Exam saved");

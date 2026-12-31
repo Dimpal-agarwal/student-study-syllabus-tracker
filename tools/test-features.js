@@ -193,8 +193,62 @@ async function dates(browser){
   await ctx.close();
 }
 
+// Damaged or older saved data is repaired on load instead of breaking the app.
+async function damagedData(browser){
+  const ctx=await browser.newContext({viewport:{width:1280,height:900}});
+  await ctx.clock.setFixedTime(new Date('2026-10-28T12:00:00'));
+  const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+  const text=async sel=>(await p.textContent(sel)??'').replace(/\s+/g,' ').trim();
+  const put=async v=>{await p.goto(url('index.html'));await p.evaluate(s=>localStorage.setItem('studytrack-data-v1',s),typeof v==='string'?v:JSON.stringify(v))};
+  const all=['index.html','subjects.html','subject.html?id=s','revise.html','preferences.html'];
+  const cases={
+    'missing settings':{subjects:[],exams:[],tasks:[],log:{}},
+    'subject without chapters':{settings:{goal:4},subjects:[{id:'s',name:'Biology',color:'c1'}],exams:[],tasks:[],log:{}},
+    'broken topic and unknown colour':{settings:{goal:4},subjects:[{id:'s',name:'Biology',color:'c9',chapters:[{id:'c',name:'Cells',topics:[null,{id:'t',name:'Mitosis'}]}]}],exams:[],tasks:[],log:{}},
+    'task and exam for deleted items':{settings:{goal:4},subjects:[],exams:[{id:'x',subjectId:'gone',name:'E',date:'2026-11-01'}],tasks:[{id:'a',date:'2026-10-28',time:'09:00',topicId:'gone',type:'learn',minutes:20,done:false,prev:null}],log:{}},
+  };
+  for(const [name,v] of Object.entries(cases)){
+    const n=errs.length;
+    for(const f of all){await put(v);await p.goto(url(f));}
+    check('damaged data: '+name+' opens every page',errs.length===n,errs.slice(n).join('; '));
+  }
+  await put(cases['broken topic and unknown colour']);await p.goto(url('subjects.html'));
+  eq('damaged data: usable parts kept',await text('.sub'),'1 subject · 0 of 1 topics done');
+  await put(cases['task and exam for deleted items']);await p.goto(url('index.html'));
+  eq('damaged data: leftover tasks dropped',await text('.empty'),'Nothing planned for today.');
+  await put('{not json');await p.goto(url('subjects.html'));
+  eq('damaged data: unreadable data falls back to the sample',await text('.sub'),'3 subjects · 19 of 30 topics done');
+  await ctx.close();
+}
+
+// Keyboard users keep their place: when a form closes or a row is deleted, focus moves somewhere sensible.
+async function keyboard(browser){
+  const ctx=await browser.newContext({viewport:{width:1280,height:900}});
+  await ctx.clock.setFixedTime(new Date('2026-10-28T12:00:00'));
+  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(`keyboard: ${e.message}`));
+  const active=()=>p.evaluate(()=>{const a=document.activeElement;return a?(a.dataset.act||a.id||a.tagName):'none'});
+  await p.goto(url('index.html'));await p.evaluate(()=>{localStorage.clear();sessionStorage.clear()});await p.goto(url('index.html'));
+  await p.focus('[data-act="addTask"]');await p.keyboard.press('Enter');eq('keyboard: Add task moves focus into the form',await active(),'f-topic');
+  await p.keyboard.press('Escape');eq('keyboard: Escape returns focus to Add task',await active(),'addTask');
+  await p.keyboard.press('Enter');await p.selectOption('#f-topic','t-det');await p.fill('#f-time','18:15');await p.press('#f-min','Enter');
+  eq('keyboard: after adding a task, focus is back on Add task',await active(),'addTask');
+  await p.focus('[data-act="delTask"][data-id="k3"]');await p.keyboard.press('Enter');
+  eq('keyboard: deleting a task moves focus to the next row',await active(),'cb-k4');
+  await p.goto(url('subject-physics.html'));
+  await p.focus('[data-act="editExam"]');await p.keyboard.press('Enter');await p.keyboard.press('Escape');
+  eq('keyboard: closing the exam form returns focus to Edit',await active(),'editExam');
+  await p.focus('[data-act="askDeleteSubject"]');await p.keyboard.press('Enter');await p.focus('[data-act="cancelConfirm"]');await p.keyboard.press('Enter');
+  eq('keyboard: Keep it returns focus to Delete subject',await active(),'askDeleteSubject');
+  await p.goto(url('preferences.html'));
+  await p.focus('[data-act="askReset"]');await p.keyboard.press('Enter');await p.focus('[data-act="reset"]');await p.keyboard.press('Enter');
+  eq('keyboard: after Reset, focus is back on the Reset button',await active(),'askReset');
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
+  await keyboard(browser);
+  await damagedData(browser);
   await dates(browser);
   await suite(browser,{width:1280,height:900,mobile:false});
   await suite(browser,{width:390,height:844,mobile:true});

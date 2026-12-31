@@ -8,7 +8,7 @@ import { ICONS } from './icons';
 /** One subject: progress, exam, chapters and topics. */
 export function viewSubject(s: Subject): string {
   const x = subjectStats(s), e = examFor(s.id);
-  const examHtml = ui.examForm ? `<form class="form" data-form="exam" novalidate style="margin:0">
+  const examHtml = ui.examForm ? `<form class="form" data-form="exam" data-return="editExam" novalidate style="margin:0">
       <div class="row"><label class="field"><span>Exam name</span><input class="input" id="f-ename" name="ename" value="${esc(e ? e.name : s.name + ' exam')}"></label>
       <label class="field"><span>Date</span><input class="input" type="date" id="f-edate" name="edate" min="${TODAY}" value="${e ? e.date : ''}"></label></div>
       ${ui.errors.exam ? `<p class="err" role="alert">${ui.errors.exam}</p>` : ''}
@@ -19,7 +19,7 @@ export function viewSubject(s: Subject): string {
   const chapters = s.chapters.map(c => {
     const cx = stats(c.topics), open = !ui.collapsed.has(c.id), cid = esc(c.id);
     return `<section class="card chapter" style="--c:var(--${s.color})">
-      <button class="chapter-head" type="button" data-act="chapter" data-id="${cid}" aria-expanded="${open}" aria-controls="tl-${cid}">${ICONS.chev}<h3>${esc(c.name)}</h3><span class="count num">${cx.done}/${cx.total}</span><span class="progress"><span style="width:${cx.pct}%"></span></span></button>
+      <button class="chapter-head" type="button" data-act="chapter" data-id="${cid}" aria-expanded="${open}" aria-controls="tl-${cid}">${ICONS.chev}<h3 aria-level="2">${esc(c.name)}</h3><span class="count num">${cx.done}/${cx.total}</span><span class="progress"><span style="width:${cx.pct}%"></span></span></button>
       <div id="tl-${cid}" ${open ? '' : 'hidden'}>
         ${c.topics.length ? `<ul class="topics">${c.topics.map(t => {
           const [k, txt] = topicStatus(t), tid = esc(t.id);
@@ -44,6 +44,6 @@ export function viewSubject(s: Subject): string {
       <form class="card" data-form="addChapter" novalidate style="padding:0"><div class="add-inline" style="border:0"><input class="input" id="f-chapter" name="chapter" placeholder="New chapter name" aria-label="New chapter name" autocomplete="off"><button class="btn" type="submit">＋ Chapter</button></div>
       ${ui.errors.chapter ? `<p class="err" role="alert" style="padding:0 14px 12px">${ui.errors.chapter}</p>` : ''}</form>
     </div>
-    <div class="danger-zone">${confirm ? `<p>Delete ${esc(s.name)} and its ${plural(x.total, 'topic')}? Its tasks and exam go too.</p><div class="actions"><button class="btn danger solid" type="button" data-act="deleteSubject">Delete subject</button><button class="btn" type="button" data-act="cancelConfirm">Keep it</button></div>`
+    <div class="danger-zone">${confirm ? `<p>Delete ${esc(s.name)} and its ${plural(x.total, 'topic')}? Its tasks and exam go too.</p><div class="actions" data-return="askDeleteSubject"><button class="btn danger solid" type="button" data-act="deleteSubject">Delete subject</button><button class="btn" type="button" data-act="cancelConfirm">Keep it</button></div>`
       : `<p>Remove this subject and everything in it.</p><button class="btn danger" type="button" data-act="askDeleteSubject">Delete subject</button>`}</div>`;
 }
